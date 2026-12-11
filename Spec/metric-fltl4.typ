@@ -7,7 +7,7 @@
 
 We extend the #fltl4 logic with time constraints to obtain two timed logics: #mfltl4 and #tfptl4. The first one is a metric extension of #fltl4 where time constraints are specified as intervals on temporal connectors, while the second one is a timed extension of #fltl4 with explicit references to time in the formula.
 
-We first introduce the notion of timed traces and Mealy machines with timers (MMT) @TimedMealyMachines which we will use to define the semantics of the two timed logics.
+We first introduce the notion of timed traces and of timed residual monitors, which we will use to define the semantics of the two timed logics.
 
 #let timed-word = $
   rho = (σ_1, tau_1) dots (σ_(abs(rho)), tau_(abs(rho))) ∈ (Σ times RR_(>= 0))
@@ -23,12 +23,29 @@ $
   ,and write $rho(i) = (σ_i, tau_i)$.
 ]
 
-#definition([Timed Mealy machine], label: <def:timed-mealy>)[
-  A timed Mealy machine (TMM) is a 6-tuple $M = (Q, I, O, q_0, δ, c)$ where $Q$ is a set of states, $q_0 ∈ Q$ is the initial state, $I$ is a input alphabet, $O$ is a output alphabet, $δ in Q times I times Phi_c -> Q times O times BB$ is a finite set of transitions.
+#let trm-tuple = $cal(M) = (C, Q, q_0, c_0, I, O, delta)$
+#let trm-delta = $delta : (I times RR_(>= 0)) times Q times C -> O times Q times C$
+#let trm-run = $
+  delta^* ((i, tau), (q, c)) = delta ((i, tau), q, c) quad quad
+  delta^* ((i, tau) rho, (q, c)) = delta^* (rho, delta ((i, tau), q, c)_s)
+$
+#let trm-out = $
+  ⟦cal(M)⟧ : (I times RR_(>= 0))^+ -> O quad quad
+  ⟦cal(M)⟧ (rho) = delta^* (rho, (q_0, c_0))_o
+$
+
+#definition([Timed residual monitor], label: <def:timed-residual-monitor>)[
+  A _timed residual monitor_ is a tuple #trm-tuple :
+  - $C$ is a set of _internal_ contexts,
+  - $Q$ is a set of states,
+  - $q_0 ∈ Q$ is the initial state and $c_0 ∈ C$ the first context,
+  - $I$ is the input alphabet of timed words,
+  - $O$ is the output alphabet and,
+  - #trm-delta is the transition function.
 ]
 
-A transition $δ ∈ (q, i, q', o, b)$, noted $q tr(i comma phi, o)_b q'$, allows a transition from q to q' and generates an output $o$ when provided input $i in I$ and if $phi in Phi_c$ is satisfied. Meanwhile, clock $c$ is reset to zero if $b = top$, and remains unchanged otherwise.
-The TMM's clock $x$ starts at $0$ and for each transition, the clock is incremented by the time difference $Delta_t = tau_(i+1) - tau_i$ between the current and previous input events.
+The context $C$ is an internal state of the machine and $delta$ reads or updates it.
+
 
 == Metric RV-LTL
 
@@ -170,32 +187,85 @@ $
   #mfltl4-abbrev
 ]
 
-#let m4m-tuple = $cal(M)_4^m = (S, s_0, Σ × RR_(>= 0), bb(B)_4, delta_(4,m))$
-#let m4m-delta = $delta_(4,m) : (Σ × RR_(>= 0)) × S -> bb(B)_4 × S$
+#let m4m-tuple = $cal(M)_4^m = (C, S, s_0, c_0, Σ, bb(B)_4, delta_(4,m))$
+#let m4m-delta = $delta_(4,m) : (Σ × RR_(>= 0)) × S × C -> bb(B)_4 × S × C$
 
 #let m4m-delta-table = grid(
-  columns: 1fr,
+  columns: (1fr, 1fr),
   column-gutter: 1.5em,
+  row-gutter: 1.4em,
   $
-    delta_(4,m) ((sigma, tau), bold(F)_([a,b]) phi) & = cases(
-                                                        (bot, bot) & "if " b < Delta_t,
-                                                        (bot^p, bold(F)_([a - Delta_t, b - Delta_t]) phi) & "if " Delta_t < a,
-                                                        (top, top) & "if " a <= Delta_t <= b " and " v = top,
-                                                        (v union.sq bot^p, "nrm"(phi' or bold(F)_([0, b - Delta_t]) phi)) & "if " a <= Delta_t <= b " and " v != top,
-                                                      ) \
-                                                    & "where " (v, phi') = delta_(4,m) ((sigma, tau), phi)
+      delta_(4,m) ((sigma, tau), top) & = (top, top) \
+      delta_(4,m) ((sigma, tau), bot) & = (bot, bot) \
+        delta_(4,m) ((sigma, tau), p) & = cases(
+                                          (top, top) & "if " p in sigma,
+                                          (bot, bot) & "else"
+                                        ) \
+    delta_(4,m) ((sigma, tau), not p) & = cases(
+                                          (bot, bot) & "if " p in sigma,
+                                          (top, top) & "else"
+                                        )
   $,
+  $
+     delta_(4,m) ((sigma, tau), phi or psi) & = (v_phi union.sq v_psi, "nrm"(phi' or psi')) \
+    delta_(4,m) ((sigma, tau), phi and psi) & = (v_phi inter.sq v_psi, "nrm"(phi' and psi'))
+  $,
+  grid.cell(
+    colspan: 2,
+    $
+                delta_(4,m) ((sigma, tau), bold(X)_I phi) & = cases(
+                                                              (bot^p, bold(X)_I phi) & "if " Delta_t = 0,
+                                                              (v_phi, phi') & "if " Delta_t > 0 " and " Delta_t in I,
+                                                              (bot, bot) & "if " Delta_t > 0 " and " Delta_t in.not I,
+                                                            ) \
+      delta_(4,m) ((sigma, tau), overline(bold(X))_I phi) & = cases(
+                                                              (top^p, overline(bold(X))_I phi) & "if " Delta_t = 0,
+                                                              (v_phi, phi') & "if " Delta_t > 0 " and " Delta_t in I,
+                                                              (bot, bot) & "if " Delta_t > 0 " and " Delta_t in.not I,
+                                                            ) \
+          delta_(4,m) ((sigma, tau), bold(F)_([a,b]) phi) & = cases(
+                                                              (bot, bot) & "if " b < Delta_t,
+                                                              (bot^p, bold(F)_([a - Delta_t, b - Delta_t]) phi) & "if " Delta_t < a,
+                                                              (top, top) & "if " a <= Delta_t <= b " and " v_phi = top,
+                                                              (v_phi union.sq bot^p, "nrm"(phi' or bold(F)_([0, b - Delta_t]) phi)) & "if " a <= Delta_t <= b " and " v_phi != top,
+                                                            ) \
+          delta_(4,m) ((sigma, tau), bold(G)_([a,b]) phi) & = cases(
+                                                              (top, top) & "if " b < Delta_t,
+                                                              (top^p, bold(G)_([a - Delta_t, b - Delta_t]) phi) & "if " Delta_t < a,
+                                                              (bot, bot) & "if " a <= Delta_t <= b " and " v_phi = bot,
+                                                              (v_phi inter.sq top^p, "nrm"(phi' and bold(G)_([0, b - Delta_t]) phi)) & "if " a <= Delta_t <= b " and " v_phi != bot,
+                                                            ) \
+        delta_(4,m) ((sigma, tau), phi until_([a,b]) psi) & = cases(
+                                                              (bot, bot) & "if " b < Delta_t,
+                                                              (v_phi inter.sq bot^p, "nrm"(phi' and phi until_([a - Delta_t, b - Delta_t]) psi)) & "if " Delta_t < a,
+                                                              (v_psi union.sq (v_phi inter.sq bot^p), "nrm"(psi' or (phi' and phi until_([0, b - Delta_t]) psi))) & "if " a <= Delta_t <= b,
+                                                            ) \
+      delta_(4,m) ((sigma, tau), phi release_([a,b]) psi) & = cases(
+                                                              (top, top) & "if " b < Delta_t,
+                                                              (v_phi union.sq top^p, "nrm"(phi' or phi release_([a - Delta_t, b - Delta_t]) psi)) & "if " Delta_t < a,
+                                                              (v_psi inter.sq (v_phi union.sq top^p), "nrm"(psi' and (phi' or phi release_([0, b - Delta_t]) psi))) & "if " a <= Delta_t <= b,
+                                                            )
+    $,
+  ),
+  grid.cell(
+    colspan: 2,
+    [
+      where $(v_phi, phi') = delta_(4,m) ((sigma, tau), phi)$ and $(v_psi, psi') = delta_(4,m) ((sigma, tau), psi)$. In the rules of the temporal operators, these two are computed in the context $tau$ of the current letter, that is with $Delta_t = 0$. By convention $∞ - Delta_t = ∞$. The function _nrm_ is a normalisation function for #mfltl4.
+    ],
+  ),
 )
 
-#definition([TMM for #mfltl4], label: <def:m4m>)[
-  A `monitor` for #mfltl4 is defined by the tuple #m4m-tuple, whose states $S ⊆ #mfltl4 × RR_(>= 0)$ pair a residual formula with the timestamp $tau'$ of the last letter read, and $s_0 = (phi, 0)$. The transition function #m4m-delta reads a timed letter $(sigma, tau)$ and uses the elapsed time $tau - tau'$ to decide the interval constraints. It ignores here the constraints on the clock $Phi$ and the reset of the clock since they are not useful for this semantics. We denote the elapsed time as $Delta_t = tau - tau'$. The transition function is defined as follows:
+#definition([TMR for #mfltl4], label: <def:m4m>)[
+  A `monitor` for #mfltl4 is the TMR (@def:timed-residual-monitor[-]) #m4m-tuple with input alphabet $Σ$ and output alphabet $bb(B)_4$. Its states $S ⊆ #mfltl4$ are the residual formulae and its internal context is a timestamp $tau in RR_(>= 0)$ that represents the time of the last letter read, with $s_0 = phi$ and $c_0 = 0$. The transition function #m4m-delta reads a timed letter $(sigma, tau) in (Σ × RR_(>= 0))$ and uses the elapsed time $tau' - tau$ to decide the interval constraints. We denote the elapsed time as $Delta_t = tau - tau'$. The context is left implicit, the transition function is defined as follows:
 
   #m4m-delta-table
-  where _nrm_ is a normalisation function, let unspecified yet, of a formula $phi$ that eliminate any redundancy present in the formula.
+
+  Each temporal operator is defined in $delta_(4,m)$ by cases on the elapsed time $Delta_t$ and the interval $I = [a, b]$.
+  In general, three cases must be considered: the deadline has passed ($Delta_t > b$); it is too early to interpret the operator ($Delta_t < a$); or the current event falls within the permitted interval ($a <= Delta_t <= b$), so information is available.
 ]
 
 #theorem([Correctness of #mfltl4], label: <thm:m4m-correct>)[
-  Let $phi$ be an #mfltl4 formula in negation normal form. Then there is an effective procedure constructing a TMM with $s_0 = (phi, 0)$ such that for all $rho ∈ (Σ × RR_(>= 0))^+$ the following holds:
+  Let $phi$ be an #mfltl4 formula in negation normal form. Then there is an effective procedure constructing a timed residual monitor with $(s_0, c_0) = (phi, 0)$ such that for all $rho ∈ (Σ × RR_(>= 0))^+$ the following holds:
 
 ]
 #proof[
@@ -313,7 +383,7 @@ $
 ]
 
 #figure(
-  placement: top,
+  placement: bottom,
   tfptl4-sem,
   caption: [Semantics of #tfptl4 formulae over a timed word $rho$ and a clock valuation $nu$.],
 ) <fig-tfptl4-sem>
@@ -339,27 +409,64 @@ $
   without freeze quantifiers and time constraints.
 ]
 
-#let m4p-tuple = $cal(M)_4^p = (S, s_0, Σ × RR_(>= 0), bb(B)_4, delta_(4,p))$
-#let m4p-delta = $delta_(4,p) : (Σ × RR_(>= 0)) × S times Phi -> bb(B)_4 × S times BB$
+#let m4p-tuple = $cal(M)_4^p = (C, S, s_0, c_0, Σ, bb(B)_4, delta_(4,p))$
+#let m4p-delta = $delta_(4,p) : (Σ × RR_(>= 0)) × S × C -> bb(B)_4 × S × C$
 
 #let m4p-delta-table = grid(
   columns: (1fr, 1fr),
   column-gutter: 1.5em,
+  row-gutter: 1.4em,
   $
-     delta_(4,p) ((a, tau), ("true", nu)) & = (top, ("true", nu)) \
-    delta_(4,p) ((a, tau), ("false", nu)) & = (bot, ("false", nu)) \
+      delta_(4,p) ((a, tau), (top, nu)) & = (top, (top, nu)) \
+      delta_(4,p) ((a, tau), (bot, nu)) & = (bot, (bot, nu)) \
+        delta_(4,p) ((a, tau), (p, nu)) & = cases(
+                                            (top, (top, nu)) & "if " p in a,
+                                            (bot, (bot, nu)) & "else"
+                                          ) \
+    delta_(4,p) ((a, tau), (not p, nu)) & = cases(
+                                            (bot, (bot, nu)) & "if " p in a,
+                                            (top, (top, nu)) & "else"
+                                          )
   $,
+  $
+              delta_(4,p) ((a, tau), (bold(X) phi, nu)) & = (bot^p, (phi, nu)) \
+    delta_(4,p) ((a, tau), (overline(bold(X)) phi, nu)) & = (top^p, (phi, nu))
+  $,
+  grid.cell(
+    colspan: 2,
+    $
+      delta_(4,p) ((a, tau), (x ⋈ c, nu)) & = cases(
+        (top, (top, nu)) & "if " tau - nu(x) ⋈ c,
+        (bot, (bot, nu)) & "else"
+      ) \
+      delta_(4,p) ((a, tau), (not (x ⋈ c), nu)) & = cases(
+        (bot, (bot, nu)) & "if " tau - nu(x) ⋈ c,
+        (top, (top, nu)) & "else"
+      ) \
+      delta_(4,p) ((a, tau), (x. phi, nu)) & = delta_(4,p) ((a, tau), (phi[x_tau \/ x], nu[x_tau |-> tau])) \
+      delta_(4,p) ((a, tau), (phi or psi, nu)) & = (v_phi union.sq v_psi, ("nrm"(phi' or psi'), nu_psi)) \
+      delta_(4,p) ((a, tau), (phi and psi, nu)) & = (v_phi inter.sq v_psi, ("nrm"(phi' and psi'), nu_psi)) \
+      delta_(4,p) ((a, tau), (phi until psi, nu)) & = delta_(4,p) ((a, tau), (psi or (phi and bold(X) (phi until psi)), nu)) \
+      delta_(4,p) ((a, tau), (phi release psi, nu)) & = delta_(4,p) ((a, tau), (psi and (phi or overline(bold(X)) (phi release psi)), nu))
+    $,
+  ),
+  grid.cell(
+    colspan: 2,
+    [
+      where $(v_phi, (phi', nu_phi)) = delta_(4,p) ((a, tau), (phi, nu))$ and $(v_psi, (psi', nu_psi)) = delta_(4,p) ((a, tau), (psi, nu_phi))$, where $phi[x_tau \/ x]$ replaces the free occurrences of $x$ in $phi$ by $x_tau ∈ cal(V)$, the clock variable reserved for the freeze of $x$ at the instant $tau$, and where _nrm_ is a normalisation function for #tfptl4.
+    ],
+  ),
 )
 
-#definition([TMM for #tfptl4], label: <def:m4p>)[
-  A `monitor` for #tfptl4 is defined by the tuple #m4p-tuple, whose states $S ⊆ #tfptl4 × (cal(V) -> RR_(>= 0))$ pair a residual formula with a clock valuation $nu$, and $s_0 = (phi, nu_0)$. The transition function #m4p-delta reads a timed letter $(a, tau)$. It is defined as follows:
+#definition([TRM for #tfptl4], label: <def:m4p>)[
+  A `monitor` for #tfptl4 is the TRM (@def:timed-residual-monitor[-]) #m4p-tuple with input alphabet $Σ$ and output alphabet $bb(B)_4$. Its states $S ⊆ #tfptl4$ are the #tfptl4 formulae and its internal contexts $C = (cal(V) -> RR_(>= 0))$ are the clock valuations $nu$, with $s_0 = phi$ and $c_0 = nu_0$. The transition function #m4p-delta reads a timed letter $(a, tau)$. It is defined as follows:
 
   #m4p-delta-table
-  where _nrm_ is a normalisation function, let unspecified yet, of a formula $phi$ that eliminate any redundancy present in the formula.
+
 ]
 
 #theorem([Correctness of #tfptl4], label: <thm:m4p-correct>)[
-  Let $phi$ be a closed #tfptl4 formula in negation normal form. Then there is an effective procedure constructing a TMM with $s_0 = (phi, nu_0)$ such that for all $rho ∈ (Σ × RR_(>= 0))^+$ the following holds:
+  Let $phi$ be a closed #tfptl4 formula in negation normal form. Then there is an effective procedure constructing a timed residual monitor with $(s_0, c_0) = (phi, nu_0)$ such that for all $rho ∈ (Σ × RR_(>= 0))^+$ the following holds:
 
 ]
 #proof[
