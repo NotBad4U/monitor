@@ -182,13 +182,66 @@
 }
 
 @article{Ouaknine_2007,
-  title={On the decidability and complexity of Metric Temporal Logic over finite words},
-  volume={Volume 3, Issue 1},
-  ISSN={1860-5974},
-  DOI={10.2168/lmcs-3(1:8)2007},
-  journal={Logical Methods in Computer Science},
-  publisher={Centre pour la Communication Scientifique Directe (CCSD)},
-  author={Ouaknine, Joel and Worrell, James},
-  year={2007},
-  month=Feb
+  title     = {On the decidability and complexity of Metric Temporal Logic over finite words},
+  volume    = {Volume 3, Issue 1},
+  issn      = {1860-5974},
+  doi       = {10.2168/lmcs-3(1:8)2007},
+  journal   = {Logical Methods in Computer Science},
+  publisher = {Centre pour la Communication Scientifique Directe (CCSD)},
+  author    = {Ouaknine, Joel and Worrell, James},
+  year      = {2007},
+  month     = Feb
 }
+
+
+@inproceedings{MealyMachinesWithTimers,
+  author    = {Bruy{\`e}re, V{\'e}ronique
+               and Garhewal, Bharat
+               and P{\'e}rez, Guillermo A.
+               and Staquet, Ga{\"e}tan
+               and Vaandrager, Frits W.},
+  editor    = {Prabhakar, Pavithra
+               and Vandin, Andrea},
+  title     = {Active Learning of Mealy Machines with Timers},
+  booktitle = {Quantitative Evaluation of Systems and Formal Modeling and Analysis of Timed Systems},
+  year      = {2026},
+  publisher = {Springer Nature Switzerland},
+  address   = {Cham},
+  pages     = {42--61},
+  abstract  = {We present the first algorithm for query learning Mealy machines with timers in a black-box context. Our algorithm is an extension of the {\$}{\$}L^{\{}{\backslash}{\#}{\}}{\$}{\$}L{\#}algorithm of Vaandrager et al. to a timed setting. We rely on symbolic queries which empower us to reason on untimed executions while learning. Similarly to the algorithm for learning timed automata of Waga, these symbolic queries can be realized using finitely many concrete queries. Experiments with a prototype implementation show that our algorithm is able to efficiently learn realistic benchmarks.},
+  isbn      = {978-3-032-05792-1}
+}
+
+@article{MealyMachinesWithOneTimer,
+  title    = {Learning Mealy machines with one timer},
+  journal  = {Information and Computation},
+  volume   = {295},
+  pages    = {105013},
+  year     = {2023},
+  note     = {Special Issue: Selected papers of the 15th International Conference on Language and Automata Theory and Applications, LATA 2021},
+  issn     = {0890-5401},
+  doi      = {https://doi.org/10.1016/j.ic.2023.105013},
+  url      = {https://www.sciencedirect.com/science/article/pii/S0890540123000147},
+  author   = {Frits Vaandrager and Masoud Ebrahimi and Roderick Bloem},
+  abstract = {We present Mealy machines with a single timer (MM1Ts), a class of sufficiently expressive models to describe the real-time behavior of many realistic applications that we can learn efficiently. We show how we can obtain learning algorithms for MM1Ts via a reduction to the problem of learning Mealy machines. We describe an implementation of an MM1T learner on top of LearnLib and compare its performance with recent algorithms proposed by Aichernig et al. and An et al. on several realistic benchmarks.}
+}
+
+@inproceedings{TimedMealyMachines,
+  author    = {Xu, Runqing
+               and An, Jie
+               and Zhan, Bohua},
+  editor    = {Bouajjani, Ahmed
+               and Hol{\'i}k, Luk{\'a}{\v{s}}
+               and Wu, Zhilin},
+  title     = {Active Learning of One-Clock Timed Automata Using Constraint Solving},
+  booktitle = {Automated Technology for Verification and Analysis},
+  year      = {2022},
+  publisher = {Springer International Publishing},
+  address   = {Cham},
+  pages     = {249--265},
+  abstract  = {Active automata learning in the framework of Angluin's {\$}{\$}L^*{\$}{\$}L∗algorithm has been applied to learning many kinds of automata models. In applications to timed models such as timed automata, the main challenge is to determine guards on the clock value in transitions as well as which transitions reset the clock. In this paper, we introduce a new algorithm for active learning of deterministic one-clock timed automata and timed Mealy machines. The algorithm uses observation tables that do not commit to specific choices of reset, but instead rely on constraint solving to determine reset choices that satisfy readiness conditions. We evaluate our algorithm on randomly-generated examples as well as practical case studies, showing that it is applicable to larger models, and competitive with existing work for learning other forms of timed models.},
+  isbn      = {978-3-031-19992-9}
+}
+
+
+
